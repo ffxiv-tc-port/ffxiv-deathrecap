@@ -101,7 +101,8 @@ public class ConfigWindow : Window {
 
         AutoCloseTooltip();
 
-        if (!conf.AutoCloseAutoShownWindow)
+        var autoCloseDisabled = !conf.AutoCloseAutoShownWindow;
+        if (autoCloseDisabled)
             ImGui.BeginDisabled();
         var autoCloseSeconds = conf.AutoCloseSeconds;
         ImGui.AlignTextToFramePadding();
@@ -114,7 +115,7 @@ public class ConfigWindow : Window {
         }
 
         AutoCloseSecondsTooltip();
-        if (!conf.AutoCloseAutoShownWindow)
+        if (autoCloseDisabled)
             ImGui.EndDisabled();
 
         var keepEventsFor = conf.EffectiveKeepCombatEventsSeconds;

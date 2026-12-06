@@ -148,7 +148,8 @@ public class DeathRecapWindow : Window {
             DrawPlayerSelection(deaths.FirstOrDefault()?.PlayerName);
 
             ImGui.SameLine(0, 15);
-            if (plugin.Configuration.ShowCombatHistogram)
+            var filterDisabled = plugin.Configuration.ShowCombatHistogram;
+            if (filterDisabled)
                 ImGui.BeginDisabled();
             if (ImGuiComponents.IconButton("FilterButton", FontAwesomeIcon.Filter))
                 ImGui.OpenPopup("death_recap_filter");
@@ -156,7 +157,7 @@ public class DeathRecapWindow : Window {
                 ImGui.SetTooltip("篩選事件");
             }
 
-            if (plugin.Configuration.ShowCombatHistogram)
+            if (filterDisabled)
                 ImGui.EndDisabled();
 
             if (ImGui.BeginPopup("death_recap_filter")) {
