@@ -26,6 +26,18 @@ public class Configuration : IPluginConfiguration {
     public bool ShowTip { get; set; } = true;
     public int KeepCombatEventsForSeconds { get; set; } = 60;
     public int KeepDeathsForMinutes { get; set; } = 60;
+
+    // 設定檔裡可能已經是 0、負數或極大值：清理一律讀夾過的值，存檔仍保留原值。
+    public const int MinKeepCombatEventsSeconds = 10;
+    public const int MaxKeepCombatEventsSeconds = 3600;
+    public const int MinKeepDeathsMinutes = 1;
+    public const int MaxKeepDeathsMinutes = 10080;
+
+    [JsonIgnore]
+    public int EffectiveKeepCombatEventsSeconds => Math.Clamp(KeepCombatEventsForSeconds, MinKeepCombatEventsSeconds, MaxKeepCombatEventsSeconds);
+
+    [JsonIgnore]
+    public int EffectiveKeepDeathsMinutes => Math.Clamp(KeepDeathsForMinutes, MinKeepDeathsMinutes, MaxKeepDeathsMinutes);
     public XivChatType ChatType { get; set; } = XivChatType.SystemMessage;
     public EventFilter EventFilter { get; set; } = EventFilter.Default;
     public bool ShowCombatHistogram { get; set; } = false;

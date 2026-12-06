@@ -305,14 +305,16 @@ public class CombatEventCapture : IDisposable {
 
     public void CleanCombatEvents() {
         try {
+            var keepEventsSeconds = plugin.Configuration.EffectiveKeepCombatEventsSeconds;
+            var keepDeathsMinutes = plugin.Configuration.EffectiveKeepDeathsMinutes;
             var entriesToRemove = new List<ulong>();
             foreach (var (id, events) in combatEvents) {
-                if (events.Count == 0 || (DateTime.Now - events.Last().Snapshot.Time).TotalSeconds > plugin.Configuration.KeepCombatEventsForSeconds) {
+                if (events.Count == 0 || (DateTime.Now - events.Last().Snapshot.Time).TotalSeconds > keepEventsSeconds) {
                     entriesToRemove.Add(id);
                     continue;
                 }
 
-                var cutOffTime = DateTime.Now - TimeSpan.FromSeconds(plugin.Configuration.KeepCombatEventsForSeconds);
+                var cutOffTime = DateTime.Now - TimeSpan.FromSeconds(keepEventsSeconds);
                 for (var i = 0; i < events.Count; i++)
                     if (events[i].Snapshot.Time > cutOffTime) {
                         events.RemoveRange(0, i);
@@ -326,12 +328,12 @@ public class CombatEventCapture : IDisposable {
             entriesToRemove.Clear();
 
             foreach (var (id, death) in plugin.DeathsPerPlayer) {
-                if (death.Count == 0 || (DateTime.Now - death.Last().TimeOfDeath).TotalMinutes > plugin.Configuration.KeepDeathsForMinutes) {
+                if (death.Count == 0 || (DateTime.Now - death.Last().TimeOfDeath).TotalMinutes > keepDeathsMinutes) {
                     entriesToRemove.Add(id);
                     continue;
                 }
 
-                var cutOffTime = DateTime.Now - TimeSpan.FromMinutes(plugin.Configuration.KeepDeathsForMinutes);
+                var cutOffTime = DateTime.Now - TimeSpan.FromMinutes(keepDeathsMinutes);
                 for (var i = 0; i < death.Count; i++)
                     if (death[i].TimeOfDeath > cutOffTime) {
                         death.RemoveRange(0, i);

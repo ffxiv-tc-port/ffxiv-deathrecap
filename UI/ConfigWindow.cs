@@ -117,24 +117,34 @@ public class ConfigWindow : Window {
         if (!conf.AutoCloseAutoShownWindow)
             ImGui.EndDisabled();
 
-        var keepEventsFor = conf.KeepCombatEventsForSeconds;
+        var keepEventsFor = conf.EffectiveKeepCombatEventsSeconds;
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("保留事件（秒）");
         ImGui.SameLine(ImGuiHelpers.GlobalScale * 140);
         ImGui.SetNextItemWidth(ImGuiHelpers.GlobalScale * 150);
         if (ImGui.InputInt("##4", ref keepEventsFor, 10)) {
-            conf.KeepCombatEventsForSeconds = keepEventsFor;
+            conf.KeepCombatEventsForSeconds = Math.Clamp(keepEventsFor, Configuration.MinKeepCombatEventsSeconds, Configuration.MaxKeepCombatEventsSeconds);
             conf.Save();
         }
 
-        var keepDeathsFor = conf.KeepDeathsForMinutes;
+        KeepRangeTooltip(Configuration.MinKeepCombatEventsSeconds, Configuration.MaxKeepCombatEventsSeconds, "秒");
+
+        var keepDeathsFor = conf.EffectiveKeepDeathsMinutes;
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("保留死亡記錄（分）");
         ImGui.SameLine(ImGuiHelpers.GlobalScale * 140);
         ImGui.SetNextItemWidth(ImGuiHelpers.GlobalScale * 150);
         if (ImGui.InputInt("##5", ref keepDeathsFor, 10)) {
-            conf.KeepDeathsForMinutes = keepDeathsFor;
+            conf.KeepDeathsForMinutes = Math.Clamp(keepDeathsFor, Configuration.MinKeepDeathsMinutes, Configuration.MaxKeepDeathsMinutes);
             conf.Save();
+        }
+
+        KeepRangeTooltip(Configuration.MinKeepDeathsMinutes, Configuration.MaxKeepDeathsMinutes, "分鐘");
+    }
+
+    private static void KeepRangeTooltip(int min, int max, string unit) {
+        if (ImGui.IsItemHovered()) {
+            ImGui.SetTooltip($"可設定 {min}～{max} {unit}，超出範圍會自動調回邊界。");
         }
     }
 
