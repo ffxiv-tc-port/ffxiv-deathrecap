@@ -35,6 +35,8 @@ public class DeathRecapWindow : Window {
 
     private bool hasShownTip;
 
+    private string? lastDrawError;
+
     /// <summary>
     /// 自動關閉的截止時刻（<see cref="Environment.TickCount64"/>）。0 代表沒有在倒數。
     /// </summary>
@@ -274,7 +276,12 @@ public class DeathRecapWindow : Window {
             else
                 DrawCombatEventTable(death);
         } catch (Exception e) {
-            Service.PluginLog.Error(e, "Failed to draw window");
+            // 每幀都會重畫：同一個例外只記一次，換成別的例外才再記，免得洗版 log。
+            var signature = e.ToString();
+            if (signature != lastDrawError) {
+                lastDrawError = signature;
+                Service.PluginLog.Error(e, "Failed to draw window");
+            }
         }
     }
 
@@ -542,8 +549,11 @@ public class DeathRecapWindow : Window {
         var innerSize = frameSize - style.FramePadding * 2;
         var drawList = ImGui.GetWindowDrawList();
         var n = Next(-1);
+        // 全是狀態事件就沒有可畫的 HP 變化；Next 找不到下一筆時回傳 Count，取值前要先判。
+        if (n >= death.Events.Count)
+            return;
         if ((death.TimeOfDeath - death.Events[n].Snapshot.Time).TotalSeconds > 20)
-            for (; n < death.Events.Count - 1 && (death.TimeOfDeath - death.Events[Next(n)].Snapshot.Time).TotalSeconds > 20; n = Next(n)) {
+            for (; Next(n) < death.Events.Count && (death.TimeOfDeath - death.Events[Next(n)].Snapshot.Time).TotalSeconds > 20; n = Next(n)) {
             }
 
         var eCur = death.Events[n];
@@ -727,12 +737,12 @@ public class DeathRecapWindow : Window {
         var maxHpText = eCur.Snapshot.MaxHp.ToString("N0");
         drawList.AddText(innerPos + maxHpLine - ImGui.CalcTextSize(maxHpText) with { X = 0 }, ColorGrey, maxHpText);
 
-        var maxLabels = (int)(innerSize.X * 0.01);
-        while (Math.DivRem(20, maxLabels, out var rem) == 0 || rem != 0) {
-            maxLabels--;
-        }
-
+        // 刻度數＝20 的因數、不超過內寬／100；內寬不到 100 就不畫刻度（0 不可當除數）。
+        var maxLabels = Math.Min((int)(innerSize.X * 0.01), 20);
         if (maxLabels > 0) {
+            while (20 % maxLabels != 0)
+                maxLabels--;
+
             var labelPos = (innerSize.X - 1) / maxLabels;
             for (var i = 0; i <= maxLabels; i++) {
                 var pos = labelPos * i;
