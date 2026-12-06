@@ -17,20 +17,25 @@ public class NotificationHandler : Window {
     private readonly DeathRecapPlugin plugin;
     private Death? popupDeath;
     private bool windowWasMoved;
-    private readonly Vector2 initialPos;
+    private Vector2? initialPos;
 
     public NotificationHandler(DeathRecapPlugin plugin) : base("###deathRecapPopup",
         ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoFocusOnAppearing) {
         this.plugin = plugin;
 
-        ref var viewportPosition = ref ImGui.GetMainViewport().WorkPos;
-        ref var viewportSize = ref ImGui.GetMainViewport().WorkSize;
-
         Size = new Vector2(200, 80);
         PositionCondition = ImGuiCond.FirstUseEver;
-        Position = initialPos = viewportPosition + (viewportSize - Size.Value * ImGuiHelpers.GlobalScale) * .5f;
 
         chatLinkPayload = Service.ChatGui.AddChatLinkHandler(0, OnChatLinkClick);
+    }
+
+    // 建構子不在框架執行緒：初始位置留到第一次 PreDraw（繪製執行緒、Begin 之前）才讀視窗資訊算。
+    public override void PreDraw() {
+        if (initialPos != null)
+            return;
+        var viewport = ImGui.GetMainViewport();
+        initialPos = viewport.WorkPos + (viewport.WorkSize - Size!.Value * ImGuiHelpers.GlobalScale) * .5f;
+        Position = initialPos;
     }
 
     private void OnChatLinkClick(uint cmdId, SeString msg) {
@@ -55,7 +60,7 @@ public class NotificationHandler : Window {
     }
 
     public override void Draw() {
-        windowWasMoved = ImGui.GetWindowPos() != initialPos;
+        windowWasMoved = initialPos is not { } pos || ImGui.GetWindowPos() != pos;
 
         WindowName = windowWasMoved ? "###deathRecapPopup" : "（可拖曳移動）###deathRecapPopup";
 
