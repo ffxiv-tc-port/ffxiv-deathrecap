@@ -144,7 +144,7 @@ public class CombatEventCapture : IDisposable {
                                     Source = source,
                                     SourceIsPlayer = sourceIsPlayer,
                                     Amount = amount,
-                                    Action = action?.ActionCategory.RowId == 1 ? "Auto-attack" : action?.Name.ExtractText() ?? "",
+                                    Action = action?.ActionCategory.RowId == 1 ? "自動攻擊" : action?.Name.ExtractText() ?? "",
                                     Icon = action?.Icon,
                                     Crit = (actionEffect.Param0 & 0x20) == 0x20,
                                     DirectHit = (actionEffect.Param0 & 0x40) == 0x40,

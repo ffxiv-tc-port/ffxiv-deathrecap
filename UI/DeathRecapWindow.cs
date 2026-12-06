@@ -424,7 +424,7 @@ public class DeathRecapWindow : Window {
 
                             if (ImGui.IsItemHovered()) {
                                 ImGui.BeginTooltip();
-                                ImGui.TextUnformatted($"{dt.DamageType} Damage");
+                                ImGui.TextUnformatted(DamageTypeLabel(dt.DamageType));
                                 if (dt.Crit)
                     ImGui.TextUnformatted("暴擊");
                                 if (dt.DirectHit)
@@ -496,7 +496,7 @@ public class DeathRecapWindow : Window {
 
                             ImGui.TableNextColumn(); // Amount
                             ImGui.AlignTextToFramePadding();
-                            ImGui.TextUnformatted(sRow.Amount ??= $"{s.Duration:N0}s");
+                            ImGui.TextUnformatted(sRow.Amount ??= $"{s.Duration:N0} 秒");
 
                             ImGui.TableNextColumn(); // Ability
                             if (GetIconImage(s.Icon, s.StackCount) is { } img)
@@ -595,7 +595,7 @@ public class DeathRecapWindow : Window {
                 case CombatEvent.HoT hot:
                     change = hot.Amount;
                     pntCur.Y -= change * invYScale;
-                    text = "HoT";
+                    text = "持續恢復";
                     numCol = ColorHealingText;
                     break;
                 case CombatEvent.DamageTaken dt:
@@ -605,7 +605,7 @@ public class DeathRecapWindow : Window {
                     break;
                 case CombatEvent.DoT dot:
                     change = -dot.Amount;
-                    text = "DoT";
+                    text = "持續傷害";
                     numCol = ColorDamage;
                     break;
             }
@@ -763,6 +763,19 @@ public class DeathRecapWindow : Window {
 
         ImGui.PopClipRect();
     }
+
+    private static string DamageTypeLabel(DamageType type) =>
+        type switch {
+            DamageType.Slashing => "斬擊傷害",
+            DamageType.Piercing => "突刺傷害",
+            DamageType.Blunt => "打擊傷害",
+            DamageType.Shot => "射擊傷害",
+            DamageType.Magic => "魔法傷害",
+            DamageType.Breath => "吐息傷害",
+            DamageType.Physical => "物理傷害",
+            DamageType.LimitBreak => "極限爆發傷害",
+            _ => "未知類型傷害"
+        };
 
     private static void RenderFrame(Vector2 pMin, Vector2 pMax, uint fillCol, bool border, float rounding) {
         var drawList = ImGui.GetWindowDrawList();
