@@ -58,6 +58,8 @@ public class DeathRecapPlugin : IDalamudPlugin {
             Service.PluginLog.Error(e, "Failed to add dummy data");
         }
 #endif
+
+        CombatEventCapture.Enable();
     }
 
     private void FrameworkOnUpdate(IFramework framework) {

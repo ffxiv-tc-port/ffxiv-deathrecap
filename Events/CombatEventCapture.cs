@@ -65,7 +65,10 @@ public class CombatEventCapture : IDisposable {
 
         MissingNotice = BuildMissingNotice(processPacketActionEffectHook != null, processPacketActorControlHook != null,
             processPacketEffectResultHook != null);
+    }
 
+    /// <summary>啟用掛鉤。detour 會用到插件的其他元件（通知等），要等插件建構完才呼叫。</summary>
+    public void Enable() {
         processPacketActionEffectHook?.Enable();
         processPacketActorControlHook?.Enable();
         processPacketEffectResultHook?.Enable();
@@ -178,6 +181,10 @@ public class CombatEventCapture : IDisposable {
         processPacketActorControlHook!.Original(entityId, type, param1, param2, param3, param4, param5, param6, param7, isReplay);
 
         try {
+            // 只有下面三種類別有事做：先判類別，其餘封包不必查記錄設定與物件表。
+            if (type is not (ActorControlCategory.DoT or ActorControlCategory.HoT or ActorControlCategory.Death))
+                return;
+
             if (!plugin.ConditionEvaluator.ShouldCapture(entityId))
                 return;
 
