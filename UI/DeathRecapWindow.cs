@@ -153,12 +153,11 @@ public class DeathRecapWindow : Window {
                 ImGui.BeginDisabled();
             if (ImGuiComponents.IconButton("FilterButton", FontAwesomeIcon.Filter))
                 ImGui.OpenPopup("death_recap_filter");
-            if (ImGui.IsItemHovered()) {
-                ImGui.SetTooltip("篩選事件");
-            }
-
             if (filterDisabled)
                 ImGui.EndDisabled();
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
+                ImGui.SetTooltip("篩選事件");
+            }
 
             if (ImGui.BeginPopup("death_recap_filter")) {
                 ImGui.TextUnformatted("事件篩選");
