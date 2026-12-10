@@ -1,9 +1,7 @@
 using System;
 using System.Linq;
-using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Text;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 using Dalamud.Utility;
 
@@ -18,8 +16,12 @@ public class ConfigWindow : Window {
 
     public ConfigWindow(DeathRecapPlugin plugin) : base("死亡回顧設定", ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoResize) {
         this.plugin = plugin;
+    }
 
-        Size = new Vector2(580, 400);
+    // 不能拉大小的視窗：每幀依字級算，字放大時內容才塞得下。
+    public override void PreDraw() {
+        Size = UiScale.WindowSize(580, 400);
+        base.PreDraw();
     }
 
     public override void Draw() {
@@ -77,7 +79,7 @@ public class ConfigWindow : Window {
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("聊天訊息類型");
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(UiScale.Px(150));
         if (ImGui.Combo("##3", ref chatType, chatTypeNames, 10)) {
             conf.ChatType = chatTypes[chatType];
             conf.Save();
@@ -107,8 +109,8 @@ public class ConfigWindow : Window {
         var autoCloseSeconds = conf.AutoCloseSeconds;
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("自動關閉秒數");
-        ImGui.SameLine(ImGuiHelpers.GlobalScale * 140);
-        ImGui.SetNextItemWidth(ImGuiHelpers.GlobalScale * 150);
+        ImGui.SameLine(UiScale.Px(140));
+        ImGui.SetNextItemWidth(UiScale.Px(150));
         if (ImGui.InputInt("##6", ref autoCloseSeconds, 1)) {
             conf.AutoCloseSeconds = Math.Max(0, autoCloseSeconds);
             conf.Save();
@@ -121,8 +123,8 @@ public class ConfigWindow : Window {
         var keepEventsFor = conf.EffectiveKeepCombatEventsSeconds;
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("保留事件（秒）");
-        ImGui.SameLine(ImGuiHelpers.GlobalScale * 140);
-        ImGui.SetNextItemWidth(ImGuiHelpers.GlobalScale * 150);
+        ImGui.SameLine(UiScale.Px(140));
+        ImGui.SetNextItemWidth(UiScale.Px(150));
         if (ImGui.InputInt("##4", ref keepEventsFor, 10)) {
             conf.KeepCombatEventsForSeconds = Math.Clamp(keepEventsFor, Configuration.MinKeepCombatEventsSeconds, Configuration.MaxKeepCombatEventsSeconds);
             conf.Save();
@@ -133,8 +135,8 @@ public class ConfigWindow : Window {
         var keepDeathsFor = conf.EffectiveKeepDeathsMinutes;
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("保留死亡記錄（分）");
-        ImGui.SameLine(ImGuiHelpers.GlobalScale * 140);
-        ImGui.SetNextItemWidth(ImGuiHelpers.GlobalScale * 150);
+        ImGui.SameLine(UiScale.Px(140));
+        ImGui.SetNextItemWidth(UiScale.Px(150));
         if (ImGui.InputInt("##5", ref keepDeathsFor, 10)) {
             conf.KeepDeathsForMinutes = Math.Clamp(keepDeathsFor, Configuration.MinKeepDeathsMinutes, Configuration.MaxKeepDeathsMinutes);
             conf.Save();

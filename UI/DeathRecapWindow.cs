@@ -65,7 +65,12 @@ public class DeathRecapWindow : Window {
         this.plugin = plugin;
 
         SizeCondition = ImGuiCond.FirstUseEver;
-        Size = new Vector2(800, 350);
+    }
+
+    // 只在第一次開啟時套用（FirstUseEver）；在 PreDraw 算才拿得到當下字級。
+    public override void PreDraw() {
+        Size = UiScale.WindowSize(800, 350);
+        base.PreDraw();
     }
 
     public ulong SelectedPlayer { get; internal set; }
@@ -233,7 +238,7 @@ public class DeathRecapWindow : Window {
 
             if (GetAutoCloseLabel() is { } autoCloseLabel) {
                 var labelWidth = ImGui.CalcTextSize(autoCloseLabel).X;
-                ImGui.SameLine(Math.Max(0f, configX - labelWidth - 15 * ImGuiHelpers.GlobalScale));
+                ImGui.SameLine(Math.Max(0f, configX - labelWidth - UiScale.Px(15)));
                 ImGui.AlignTextToFramePadding();
                 ImGui.PushStyleColor(ImGuiCol.Text, ColorAutoClose);
                 ImGui.TextUnformatted(autoCloseLabel);
@@ -259,7 +264,7 @@ public class DeathRecapWindow : Window {
                 ImGui.TextColored(new Vector4(1f, 0.75f, 0.3f, 1f), missingNotice);
 
             ImGui.Columns(2);
-            ImGui.SetColumnWidth(0, 160 * ImGuiHelpers.GlobalScale);
+            ImGui.SetColumnWidth(0, UiScale.Px(160));
             ImGui.TextUnformatted("死亡記錄");
             ImGui.Spacing();
             for (var index = deaths.Count - 1; index >= 0; index--) {
@@ -308,7 +313,7 @@ public class DeathRecapWindow : Window {
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("玩家");
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(UiScale.Px(200));
         if (ImGui.BeginCombo("##deathRecapPlayer", selectedPlayerName)) {
             var processed = new HashSet<ulong>();
 
@@ -791,7 +796,7 @@ public class DeathRecapWindow : Window {
     private static void InlineIcon(IDalamudTextureWrap img, float paddingTop = 4, float paddingRight = 4) {
         var imgPos = ImGui.GetCursorScreenPos() + new Vector2(0, paddingTop);
         // ReSharper disable once PossibleLossOfFraction
-        var imgSize = ImGuiHelpers.ScaledVector2(16 * img.Width / img.Height, 16);
+        var imgSize = UiScale.Px(16 * img.Width / img.Height, 16);
         ImGui.Dummy(imgSize);
         ImGui.GetWindowDrawList().AddImage(img.Handle, imgPos, imgPos + imgSize);
         ImGui.SameLine(0, paddingRight);

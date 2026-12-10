@@ -23,7 +23,6 @@ public class NotificationHandler : Window {
         ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoFocusOnAppearing) {
         this.plugin = plugin;
 
-        Size = new Vector2(200, 80);
         PositionCondition = ImGuiCond.FirstUseEver;
 
         chatLinkPayload = Service.ChatGui.AddChatLinkHandler(0, OnChatLinkClick);
@@ -31,6 +30,7 @@ public class NotificationHandler : Window {
 
     // 建構子不在框架執行緒：初始位置留到第一次 PreDraw（繪製執行緒、Begin 之前）才讀視窗資訊算。
     public override void PreDraw() {
+        Size = UiScale.WindowSize(200, 80); // 不能拉大小：每幀依字級算，下面置中也用這個尺寸。
         if (initialPos != null)
             return;
         var viewport = ImGui.GetMainViewport();
