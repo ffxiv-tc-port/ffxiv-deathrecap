@@ -10,17 +10,25 @@ public record Death {
 
     public List<CombatEvent> Events { get; internal init; } = null!;
 
+    // 死亡清單每幀讀一次：經過秒數沒變就沿用上次的字串。
+    private long titleSeconds = -1;
+    private string titleText = "";
+
     public string Title {
         get {
-            var timeSpan = DateTime.Now.Subtract(TimeOfDeath);
+            var seconds = Math.Max(0L, (long)DateTime.Now.Subtract(TimeOfDeath).TotalSeconds);
+            if (seconds == titleSeconds)
+                return titleText;
 
-            if (timeSpan <= TimeSpan.FromSeconds(60))
-                return $"{timeSpan.Seconds} seconds ago";
-
-            if (timeSpan <= TimeSpan.FromMinutes(60))
-                return timeSpan.Minutes > 1 ? $"{timeSpan.Minutes} minutes ago" : "about a minute ago";
-
-            return timeSpan.Hours > 1 ? $"{timeSpan.Hours} hours ago" : "about an hour ago";
+            titleSeconds = seconds;
+            titleText = seconds switch {
+                < 60 => $"{seconds} 秒前",
+                < 120 => "約 1 分鐘前",
+                < 3600 => $"{seconds / 60} 分鐘前",
+                < 7200 => "約 1 小時前",
+                _ => $"{seconds / 3600} 小時前"
+            };
+            return titleText;
         }
     }
 }

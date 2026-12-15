@@ -47,7 +47,7 @@ public class DeathRecapPlugin : IDalamudPlugin {
         pluginInterface.UiBuilder.OpenMainUi += () => Window.Toggle();
         pluginInterface.UiBuilder.OpenConfigUi += () => ConfigWindow.Toggle();
         Service.Framework.Update += FrameworkOnUpdate;
-        var commandInfo = new CommandInfo((_, _) => Window.Toggle()) { HelpMessage = "Open the death recap window" };
+        var commandInfo = new CommandInfo((_, _) => Window.Toggle()) { HelpMessage = "開啟死亡回顧視窗" };
         Service.CommandManager.AddHandler("/deathrecap", commandInfo);
         Service.CommandManager.AddHandler("/dr", commandInfo);
 
@@ -58,9 +58,12 @@ public class DeathRecapPlugin : IDalamudPlugin {
             Service.PluginLog.Error(e, "Failed to add dummy data");
         }
 #endif
+
+        CombatEventCapture.Enable();
     }
 
     private void FrameworkOnUpdate(IFramework framework) {
+        CombatEventCapture.TickSelfAlive();
 #if !DEBUG
         var now = DateTime.Now;
         if ((now - lastClean).TotalSeconds >= 10) {

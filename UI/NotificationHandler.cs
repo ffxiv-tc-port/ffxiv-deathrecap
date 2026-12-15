@@ -17,20 +17,25 @@ public class NotificationHandler : Window {
     private readonly DeathRecapPlugin plugin;
     private Death? popupDeath;
     private bool windowWasMoved;
-    private readonly Vector2 initialPos;
+    private Vector2? initialPos;
 
     public NotificationHandler(DeathRecapPlugin plugin) : base("###deathRecapPopup",
         ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoFocusOnAppearing) {
         this.plugin = plugin;
 
-        ref var viewportPosition = ref ImGui.GetMainViewport().WorkPos;
-        ref var viewportSize = ref ImGui.GetMainViewport().WorkSize;
-
-        Size = new Vector2(200, 80);
         PositionCondition = ImGuiCond.FirstUseEver;
-        Position = initialPos = viewportPosition + (viewportSize - Size.Value * ImGuiHelpers.GlobalScale) * .5f;
 
         chatLinkPayload = Service.ChatGui.AddChatLinkHandler(0, OnChatLinkClick);
+    }
+
+    // 建構子不在框架執行緒：初始位置留到第一次 PreDraw（繪製執行緒、Begin 之前）才讀視窗資訊算。
+    public override void PreDraw() {
+        Size = UiScale.WindowSize(200, 80); // 不能拉大小：每幀依字級算，下面置中也用這個尺寸。
+        if (initialPos != null)
+            return;
+        var viewport = ImGui.GetMainViewport();
+        initialPos = viewport.WorkPos + (viewport.WorkSize - Size!.Value * ImGuiHelpers.GlobalScale) * .5f;
+        Position = initialPos;
     }
 
     private void OnChatLinkClick(uint cmdId, SeString msg) {
@@ -40,6 +45,9 @@ public class NotificationHandler : Window {
             if (deaths.FindLastIndex(d => d.TimeOfDeath.Ticks == payload.DeathTimestamp) is >= 0 and var idx) {
                 selectedDeath = deaths.Count - idx - 1;
             }
+
+            // 使用者自己點了聊天連結，這不是自動顯示：把自動關閉倒數取消掉。
+            plugin.Window.CancelAutoCloseCountdown();
 
             if (plugin.Window.SelectedPlayer == deaths[0].PlayerId && plugin.Window.SelectedDeath == selectedDeath) {
                 plugin.Window.Toggle();
@@ -52,17 +60,19 @@ public class NotificationHandler : Window {
     }
 
     public override void Draw() {
-        windowWasMoved = ImGui.GetWindowPos() != initialPos;
+        windowWasMoved = initialPos is not { } pos || ImGui.GetWindowPos() != pos;
 
-        WindowName = windowWasMoved ? "###deathRecapPopup" : "(Drag me somewhere)###deathRecapPopup";
+        WindowName = windowWasMoved ? "###deathRecapPopup" : "（可拖曳移動）###deathRecapPopup";
 
         var elapsed = (DateTime.Now - popupDeath?.TimeOfDeath)?.TotalSeconds;
         if (!plugin.Window.IsOpen && elapsed < 30) {
-            var label = $"Show Death Recap ({30 - elapsed:N0}s)";
+            var label = $"顯示死亡回顧 {30 - elapsed:N0} 秒";
             if (popupDeath?.PlayerName is { } playerName)
                 label = AppendCenteredPlayerName(label, playerName);
 
             if (ImGui.Button(label, new Vector2(-1, -1))) {
+                // 使用者自己按了彈出視窗的按鈕，這不是自動顯示：把自動關閉倒數取消掉。
+                plugin.Window.CancelAutoCloseCountdown();
                 plugin.Window.IsOpen = true;
                 if (popupDeath?.PlayerId is { } id)
                     plugin.Window.SelectedPlayer = id;
@@ -110,17 +120,19 @@ public class NotificationHandler : Window {
                 break;
             case NotificationStyle.Chat:
                 var chatMsg = HasAuthor(plugin.Configuration.ChatType)
-                    ? new SeString(chatLinkPayload, new TextPayload(" has died "), new UIForegroundPayload(710), new TextPayload("[ Show Death Recap ]"),
+                    ? new SeString(chatLinkPayload, new TextPayload(" 已死亡 "), new UIForegroundPayload(710), new TextPayload("[ 顯示死亡回顧 ]"),
                         new UIForegroundPayload(0), new DeathNotificationPayload(death.TimeOfDeath.Ticks, death.PlayerId), RawPayload.LinkTerminator)
                     : new SeString(chatLinkPayload, new UIForegroundPayload(1), new TextPayload(death.PlayerName), new UIForegroundPayload(0),
-                        new TextPayload(" has died "), new UIForegroundPayload(710), new TextPayload("[ Show Death Recap ]"), new UIForegroundPayload(0),
+                        new TextPayload(" 已死亡 "), new UIForegroundPayload(710), new TextPayload("[ 顯示死亡回顧 ]"), new UIForegroundPayload(0),
                         new DeathNotificationPayload(death.TimeOfDeath.Ticks, death.PlayerId), RawPayload.LinkTerminator);
                 Service.ChatGui.Print(new XivChatEntry { Message = chatMsg, Type = plugin.Configuration.ChatType, Name = death.PlayerName });
                 break;
             case NotificationStyle.OpenDeathRecap:
+                // 這是唯一「死亡事件自動彈出死亡回顧」的路徑，套用自動關閉倒數。
                 plugin.Window.IsOpen = true;
                 plugin.Window.SelectedPlayer = death.PlayerId;
                 plugin.Window.SelectedDeath = 0;
+                plugin.Window.BeginAutoCloseCountdown();
                 break;
         }
     }
